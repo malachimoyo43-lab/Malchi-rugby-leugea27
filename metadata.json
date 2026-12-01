@@ -1,0 +1,6 @@
+{
+  "name": "Malachi League Rugby",
+  "description": "15-a-side African championship arcade rugby featuring 20 nations, tactical passing, kicks, tackles, lineouts, and conversions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

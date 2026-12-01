@@ -1,0 +1,320 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL PRIMITIVES ====================
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHex(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentProfileExists(userId) {
+      return exists(/databases/$(database)/documents/userProfiles/$(userId)) ||
+        existsAfter(/databases/$(database)/documents/userProfiles/$(userId));
+    }
+
+    // ==================== ENTITY VALIDATION BLUEPRINTS ====================
+    function isValidClubTier(tier) {
+      return tier in ['club_d3', 'club_d2', 'club_d1', 'club_premier', 'club_world_cup'];
+    }
+
+    function isValidCareerMap(c) {
+      return c is map
+        && c.keys().hasAll([
+          'matchesPlayed', 'matchesWon', 'matchesDrawn', 'matchesLost',
+          'triesScored', 'pointsFor', 'pointsAgainst'
+        ])
+        && c.keys().hasOnly([
+          'matchesPlayed', 'matchesWon', 'matchesDrawn', 'matchesLost',
+          'triesScored', 'pointsFor', 'pointsAgainst'
+        ])
+        && c.matchesPlayed is int && c.matchesPlayed >= 0 && c.matchesPlayed <= 100000
+        && c.matchesWon is int && c.matchesWon >= 0 && c.matchesWon <= 100000
+        && c.matchesDrawn is int && c.matchesDrawn >= 0 && c.matchesDrawn <= 100000
+        && c.matchesLost is int && c.matchesLost >= 0 && c.matchesLost <= 100000
+        && c.triesScored is int && c.triesScored >= 0 && c.triesScored <= 500000
+        && c.pointsFor is int && c.pointsFor >= 0 && c.pointsFor <= 2000000
+        && c.pointsAgainst is int && c.pointsAgainst >= 0 && c.pointsAgainst <= 2000000;
+    }
+
+    function isValidPrefsMap(p) {
+      return p is map
+        && p.keys().hasAll(['homeNationId', 'awayNationId', 'matchLength', 'timeOfDay'])
+        && p.keys().hasOnly(['homeNationId', 'awayNationId', 'matchLength', 'timeOfDay'])
+        && isValidId(p.homeNationId)
+        && isValidId(p.awayNationId)
+        && p.matchLength is int && p.matchLength >= 60 && p.matchLength <= 1200
+        && p.timeOfDay in ['day', 'night'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'email', 'treasury', 'trophiesWon',
+          'clubTier', 'highestUnlockedClubTier', 'clubWorldCupUnlocked',
+          'clubDivisionOverrides', 'career', 'prefs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'treasury', 'trophiesWon',
+          'clubTier', 'highestUnlockedClubTier', 'clubWorldCupUnlocked',
+          'clubDivisionOverrides', 'career', 'prefs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (data.treasury is int || data.treasury is float)
+        && data.treasury >= 0 && data.treasury <= 100000000
+        && data.trophiesWon is int && data.trophiesWon >= 0 && data.trophiesWon <= 10000
+        && isValidClubTier(data.clubTier)
+        && isValidClubTier(data.highestUnlockedClubTier)
+        && data.clubWorldCupUnlocked is bool
+        && data.clubDivisionOverrides is map && data.clubDivisionOverrides.size() <= 40
+        && isValidCareerMap(data.career)
+        && isValidPrefsMap(data.prefs)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomClub(data, userId, clubId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'code', 'name', 'flag', 'color', 'trimColor', 'shortsColor',
+          'kitPattern', 'rating', 'clubTier', 'city', 'nickname', 'sponsorId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'code', 'name', 'flag', 'color', 'trimColor', 'shortsColor',
+          'kitPattern', 'rating', 'clubTier', 'city', 'nickname', 'sponsorId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.id is string && data.id == clubId && data.id.size() <= 64 && isValidId(data.id)
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 5
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && data.flag is string && data.flag.size() >= 1 && data.flag.size() <= 12
+        && isValidHex(data.color)
+        && isValidHex(data.trimColor)
+        && isValidHex(data.shortsColor)
+        && data.kitPattern in ['hoops', 'sash', 'chevron', 'stripes', 'yoke']
+        && data.rating is int && data.rating >= 55 && data.rating <= 95
+        && data.clubTier in ['club_d3', 'club_d2', 'club_d1', 'club_premier']
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 40
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 40
+        && data.sponsorId is string && data.sponsorId.size() >= 1 && data.sponsorId.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSquadSetup(data, userId, teamId) {
+      return data.keys().hasAll([
+          'ownerId', 'nationId', 'formation', 'sponsorId',
+          'remainingPoints', 'squad', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nationId', 'formation', 'sponsorId',
+          'remainingPoints', 'squad', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.nationId is string && data.nationId == teamId && isValidId(data.nationId)
+        && data.formation in ['balanced', 'forward_pod', 'spread_wide']
+        && data.sponsorId is string && data.sponsorId.size() >= 1 && data.sponsorId.size() <= 64
+        && data.remainingPoints is int && data.remainingPoints >= 0 && data.remainingPoints <= 24
+        && data.squad is list && data.squad.size() == 20
+        && data.squad[0] is map
+        && data.squad[0].keys().hasAll(['id', 'slotNumber', 'name', 'position', 'unit', 'baseAttributes', 'bonusAttributes'])
+        && data.squad[0].name is string && data.squad[0].name.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTournament(data, userId, tournamentId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'mode', 'division', 'clubTier', 'title', 'userNationId',
+          'matchLengthSeconds', 'participantIds', 'currentRound', 'totalRounds',
+          'standings', 'matches', 'championId', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'mode', 'division', 'clubTier', 'title', 'userNationId',
+          'matchLengthSeconds', 'participantIds', 'currentRound', 'totalRounds',
+          'standings', 'matches', 'championId', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.id is string && data.id == tournamentId && isValidId(data.id)
+        && data.mode in ['league', 'cup']
+        && data.division in ['international', 'schoolboy', 'club']
+        && data.clubTier in ['none', 'club_d3', 'club_d2', 'club_d1', 'club_premier', 'club_world_cup']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && isValidId(data.userNationId)
+        && data.matchLengthSeconds is int && data.matchLengthSeconds >= 60 && data.matchLengthSeconds <= 1200
+        && data.participantIds is list && data.participantIds.size() >= 2 && data.participantIds.size() <= 12
+        && data.participantIds[0] is string && isValidId(data.participantIds[0])
+        && data.currentRound is int && data.currentRound >= 1 && data.currentRound <= 12
+        && data.totalRounds is int && data.totalRounds >= 1 && data.totalRounds <= 12
+        && data.standings is list && data.standings.size() <= 12
+        && data.matches is list && data.matches.size() >= 1 && data.matches.size() <= 40
+        && data.matches[0] is map
+        && data.championId is string && data.championId.size() <= 64
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMarketPool(data, userId) {
+      return data.keys().hasAll(['ownerId', 'players', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'players', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.players is list && data.players.size() <= 24
+        && (data.players.size() == 0 || (
+          data.players[0] is map
+          && data.players[0].keys().hasAll(['id', 'name', 'position', 'unit', 'preferredSlot', 'tier', 'askingPrice'])
+          && data.players[0].name is string && data.players[0].name.size() <= 60
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+    match /userProfiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Sync Preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['prefs', 'displayName', 'email', 'updatedAt']) ||
+          // Action: Record Match & Progression Rewards
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'treasury', 'trophiesWon', 'clubTier', 'highestUnlockedClubTier',
+            'clubWorldCupUnlocked', 'clubDivisionOverrides', 'career', 'updatedAt'
+          ]) ||
+          // Action: Full Cloud Save Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'email', 'treasury', 'trophiesWon', 'clubTier',
+            'highestUnlockedClubTier', 'clubWorldCupUnlocked', 'clubDivisionOverrides',
+            'career', 'prefs', 'updatedAt'
+          ]) ||
+          // Action: Market Spend / Income
+          incoming().diff(existing()).affectedKeys().hasOnly(['treasury', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /customClubs/{clubId} {
+        allow get: if isValidId(userId) && isValidId(clubId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(clubId)
+          && isOwner(userId)
+          && isValidCustomClub(incoming(), userId, clubId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentProfileExists(userId);
+        allow update: if isValidId(userId) && isValidId(clubId)
+          && isOwner(userId)
+          && isValidCustomClub(incoming(), userId, clubId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'flag', 'color', 'trimColor', 'shortsColor',
+            'kitPattern', 'rating', 'clubTier', 'city', 'nickname', 'sponsorId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(clubId) && isOwner(userId);
+      }
+
+      match /squads/{teamId} {
+        allow get: if isValidId(userId) && isValidId(teamId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(teamId)
+          && isOwner(userId)
+          && isValidSquadSetup(incoming(), userId, teamId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentProfileExists(userId);
+        allow update: if isValidId(userId) && isValidId(teamId)
+          && isOwner(userId)
+          && isValidSquadSetup(incoming(), userId, teamId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().nationId == existing().nationId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'formation', 'sponsorId', 'remainingPoints', 'squad', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(teamId) && isOwner(userId);
+      }
+
+      match /tournaments/{tournamentId} {
+        allow get: if isValidId(userId) && isValidId(tournamentId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(tournamentId)
+          && isOwner(userId)
+          && isValidTournament(incoming(), userId, tournamentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentProfileExists(userId);
+        allow update: if isValidId(userId) && isValidId(tournamentId)
+          && isOwner(userId)
+          && isValidTournament(incoming(), userId, tournamentId)
+          && existing().completed == false
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentRound', 'standings', 'matches', 'championId', 'completed', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(tournamentId) && isOwner(userId);
+      }
+
+      match /market/{docId} {
+        allow get: if isValidId(userId) && docId == 'pool' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId) && docId == 'pool'
+          && isOwner(userId)
+          && isValidMarketPool(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentProfileExists(userId);
+        allow update: if isValidId(userId) && docId == 'pool'
+          && isOwner(userId)
+          && isValidMarketPool(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['players', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+  }
+}

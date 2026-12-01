@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player career, treasury, club progression tier, and settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "treasury": { "type": "number" },
+        "trophiesWon": { "type": "integer" },
+        "clubTier": {
+          "type": "string",
+          "enum": ["club_d3", "club_d2", "club_d1", "club_premier", "club_world_cup"]
+        },
+        "highestUnlockedClubTier": {
+          "type": "string",
+          "enum": ["club_d3", "club_d2", "club_d1", "club_premier", "club_world_cup"]
+        },
+        "clubWorldCupUnlocked": { "type": "boolean" },
+        "clubDivisionOverrides": { "type": "object" },
+        "career": { "type": "object" },
+        "prefs": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "treasury",
+        "trophiesWon",
+        "clubTier",
+        "highestUnlockedClubTier",
+        "clubWorldCupUnlocked",
+        "clubDivisionOverrides",
+        "career",
+        "prefs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomClub": {
+      "title": "CustomClub",
+      "description": "User-created rugby club with custom kit, colors, crest, sponsor, and division placement.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 5 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "flag": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "trimColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "shortsColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "kitPattern": { "type": "string", "enum": ["hoops", "sash", "chevron", "stripes", "yoke"] },
+        "rating": { "type": "integer" },
+        "clubTier": { "type": "string", "enum": ["club_d3", "club_d2", "club_d1", "club_premier"] },
+        "city": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "nickname": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "sponsorId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "code",
+        "name",
+        "flag",
+        "color",
+        "trimColor",
+        "shortsColor",
+        "kitPattern",
+        "rating",
+        "clubTier",
+        "city",
+        "nickname",
+        "sponsorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamSquadSetup": {
+      "title": "TeamSquadSetup",
+      "description": "Custom squad roster, tactical formation, sponsor, and training points for a specific team.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nationId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "formation": { "type": "string", "enum": ["balanced", "forward_pod", "spread_wide"] },
+        "sponsorId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "remainingPoints": { "type": "integer" },
+        "squad": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "nationId",
+        "formation",
+        "sponsorId",
+        "remainingPoints",
+        "squad",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TournamentRecord": {
+      "title": "TournamentRecord",
+      "description": "Active or completed league/cup tournament standings and fixture schedule.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["league", "cup"] },
+        "division": { "type": "string", "enum": ["international", "schoolboy", "club"] },
+        "clubTier": {
+          "type": "string",
+          "enum": ["none", "club_d3", "club_d2", "club_d1", "club_premier", "club_world_cup"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "userNationId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "matchLengthSeconds": { "type": "integer" },
+        "participantIds": { "type": "array" },
+        "currentRound": { "type": "integer" },
+        "totalRounds": { "type": "integer" },
+        "standings": { "type": "array" },
+        "matches": { "type": "array" },
+        "championId": { "type": "string", "maxLength": 64 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "mode",
+        "division",
+        "clubTier",
+        "title",
+        "userNationId",
+        "matchLengthSeconds",
+        "participantIds",
+        "currentRound",
+        "totalRounds",
+        "standings",
+        "matches",
+        "championId",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketPoolState": {
+      "title": "MarketPoolState",
+      "description": "User-scoped transfer market player listing pool.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "players": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "players", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user career, treasury, club progression tier, and match preferences."
+    },
+    "/userProfiles/{userId}/customClubs/{clubId}": {
+      "schema": { "$ref": "#/entities/CustomClub" },
+      "description": "User-created custom clubs with kit colors, pattern, crest, sponsor, and tier."
+    },
+    "/userProfiles/{userId}/squads/{teamId}": {
+      "schema": { "$ref": "#/entities/TeamSquadSetup" },
+      "description": "Per-team custom squads, tactical formation, sponsor, and training bonuses."
+    },
+    "/userProfiles/{userId}/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/TournamentRecord" },
+      "description": "Saved league and knockout tournament state."
+    },
+    "/userProfiles/{userId}/market/pool": {
+      "schema": { "$ref": "#/entities/MarketPoolState" },
+      "description": "Current transfer market listings for the user."
+    }
+  }
+}

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b2b18" />
+      <stop offset="100%" stop-color="#041209" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff0a8" />
+      <stop offset="50%" stop-color="#f6d66a" />
+      <stop offset="100%" stop-color="#b68723" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)" />
+  <rect x="20" y="20" width="472" height="472" rx="92" fill="none" stroke="url(#goldGrad)" stroke-width="10" />
+  <path
+    d="M116 94 L396 94 L396 272 C396 362 256 424 256 424 C256 424 116 362 116 272 Z"
+    fill="#0e3a20"
+    stroke="url(#goldGrad)"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M192 126 L192 252 M320 126 L320 252 M192 200 L320 200"
+    stroke="url(#goldGrad)"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+  <ellipse cx="256" cy="176" rx="44" ry="28" transform="rotate(-30 256 176)" fill="url(#goldGrad)" stroke="#06130b" stroke-width="5" />
+  <text
+    x="256"
+    y="336"
+    text-anchor="middle"
+    font-family="Arial Black, Impact, sans-serif"
+    font-weight="900"
+    font-size="118"
+    letter-spacing="4"
+    fill="url(#goldGrad)"
+    stroke="#041209"
+    stroke-width="8"
+    paint-order="stroke"
+  >MRL</text>
+</svg>
